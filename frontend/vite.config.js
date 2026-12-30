@@ -16,8 +16,7 @@ export default defineConfig(({ command, mode }) => {
     transformIndexHtml(html) {
       if (!isPagesBuild) return html;
       // Pages publishes only the Vite artifact, not Django's /static tree.
-      return html.replace(/href="[^"]*\/static\/images\/customer-crm\.svg\?v=2"/, `href="${resolvedBase}notification-icon.svg"`)
-        .replace(/href="[^"]*\/static\/manifest\.webmanifest"/, `href="${resolvedBase}manifest.webmanifest"`);
+      return html.replace(/href="[^"]*\/static\/manifest\.webmanifest"/, `href="${resolvedBase}manifest.webmanifest"`);
     },
   }],
   build: {
