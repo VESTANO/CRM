@@ -32,6 +32,7 @@
 .bi-calendar2-check { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/calendar2-check.svg"); }
 .bi-calendar3 { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/calendar3.svg"); }
 .bi-cash-stack { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/cash-stack.svg"); }
+.bi-cart3 { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/cart3.svg"); }
 .bi-chat-dots { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/chat-dots.svg"); }
 .bi-check-lg { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/check-lg.svg"); }
 .bi-check2-circle { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/check2-circle.svg"); }
@@ -65,6 +66,7 @@
 .bi-person-lines-fill { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/person-lines-fill.svg"); }
 .bi-person-plus { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/person-plus.svg"); }
 .bi-plus-lg { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/plus-lg.svg"); }
+.bi-receipt { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/receipt.svg"); }
 .bi-search { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/search.svg"); }
 .bi-shield-lock { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/shield-lock.svg"); }
 .bi-shop { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/shop.svg"); }
@@ -75,6 +77,7 @@
 .bi-telephone-forward { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/telephone-forward.svg"); }
 .bi-trash { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/trash.svg"); }
 .bi-wallet2 { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/wallet2.svg"); }
+.bi-whatsapp { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/whatsapp.svg"); }
 .bi-wifi { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/wifi.svg"); }
 .bi-wifi-off { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/wifi-off.svg"); }
 .bi-x-lg { --bootstrap-icon: url("../../node_modules/bootstrap-icons/icons/x-lg.svg"); }

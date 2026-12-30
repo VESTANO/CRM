@@ -2,6 +2,10 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { matchAttendanceProfile } from "../_shared/attendance-identity.ts";
 import { ensureAttendanceAdmin } from "../_shared/attendance-admin.ts";
+import { crmOtpApiVersion, crmOtpMessage, crmOtpSenderId } from "../_shared/crm-otp-template.ts";
+import { PaymentReceiptError, sendPaymentReceiptTest } from "../_shared/crm-payment-receipt.ts";
+import { handlePurchases, dispatchPurchaseInvoices, invoiceDispatchAuthorized } from "../_shared/crm-purchases.ts";
+import { PurchaseError } from "../_shared/purchase-invoice-domain.js";
 import { reviewTaskSubmission, saveTaskPhotos, signedTaskImages, uploadPhotoObjects, validateTaskImages, TaskImageError } from "../_shared/task-images.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
@@ -391,6 +395,82 @@ function requireAdmin(ctx: Context) {
   if (!isAdminRole(ctx.profile.role)) fail(403, "Administrator access required.");
 }
 
+function otpCheckConfigured() {
+  // The dedicated CRM token is entered as a Supabase secret by the owner.
+  return Boolean(Deno.env.get("WHATSAPP_ACCESS_TOKEN"));
+}
+
+async function otpCheckHash(value: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(serviceRoleKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
+  return [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function sendOtpCheck(ctx: Context, body: any) {
+  requireAdmin(ctx);
+  const storeId = requireStoreContext(ctx);
+  const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
+  if (!/^\+[1-9]\d{7,14}$/.test(phone)) fail(400, "Enter a phone number with country code, for example +919876543210.");
+  const token = Deno.env.get("WHATSAPP_ACCESS_TOKEN") || "";
+  if (!token) fail(503, "WhatsApp OTP is not configured. Set the WHATSAPP_ACCESS_TOKEN Edge Function secret.");
+
+  const challengeId = crypto.randomUUID();
+  const otp = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
+  const [phoneHash, otpHash] = await Promise.all([
+    otpCheckHash(`phone:${phone}`), otpCheckHash(`code:${challengeId}:${otp}`),
+  ]);
+  const { data: claimed, error: claimError } = await adminClient.rpc("crm_create_otp_check", {
+    p_id: challengeId, p_actor: ctx.user.id, p_store: storeId,
+    p_phone_hash: phoneHash, p_otp_hash: otpHash,
+  });
+  checkDb(claimError);
+  if (!claimed) fail(429, "Please wait 60 seconds before resending. A maximum of ten OTP checks per admin is allowed each day.");
+
+  const response = await fetch(`https://graph.facebook.com/${crmOtpApiVersion}/${crmOtpSenderId}/messages`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(crmOtpMessage(phone, otp)),
+    signal: AbortSignal.timeout(10_000),
+  }).catch((error) => {
+    console.error("Meta OTP request failed:", error instanceof Error ? error.name : "network error");
+    fail(502, "WhatsApp could not be reached. Check the Meta sender configuration and retry later.");
+  });
+  if (!response.ok) {
+    console.error("Meta OTP rejected request:", response.status);
+    fail(502, "Meta rejected the OTP request. Check the approved template, sender and recipient permissions.");
+  }
+  const result = await response.json().catch(() => ({}));
+  if (!result?.messages?.[0]?.id) fail(502, "Meta did not confirm the OTP request. Check the sender configuration.");
+
+  const { data: accepted, error: acceptError } = await adminClient.rpc("crm_accept_otp_check", {
+    p_id: challengeId, p_actor: ctx.user.id,
+  });
+  checkDb(acceptError);
+  if (!accepted) fail(503, "Meta accepted the request, but OTP verification could not be opened. Try again later.");
+  return json(200, { accepted: true, challengeId, expiresInSeconds: 300, resendAfterSeconds: 60 });
+}
+
+async function verifyOtpCheck(ctx: Context, body: any) {
+  requireAdmin(ctx);
+  const storeId = requireStoreContext(ctx);
+  const challengeId = typeof body?.challengeId === "string" ? body.challengeId : "";
+  const code = typeof body?.code === "string" ? body.code.trim() : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(challengeId) || !/^\d{6}$/.test(code)) {
+    fail(400, "Enter the six-digit code from WhatsApp.");
+  }
+  const codeHash = await otpCheckHash(`code:${challengeId}:${code}`);
+  const { data: result, error } = await adminClient.rpc("crm_verify_otp_check", {
+    p_id: challengeId, p_actor: ctx.user.id, p_store: storeId, p_otp_hash: codeHash,
+  });
+  checkDb(error);
+  if (result === "verified") return json(200, { verified: true });
+  if (result === "invalid") fail(400, "Incorrect code. Check WhatsApp and try again; only three attempts are allowed.");
+  if (result === "expired") fail(410, "This code has expired. Send a new OTP.");
+  if (result === "locked") fail(429, "Three verification attempts were used. Send a new OTP after the cooldown.");
+  if (result === "already_used") fail(409, "This code has already been used.");
+  fail(404, "OTP request not found for this account and store.");
+}
+
 function isSuperAdmin(ctx: Context) {
   return ctx.profile.role === "super_admin";
 }
@@ -419,6 +499,20 @@ function requireStoreContext(ctx: Context) {
 function applyBusinessScope(query: any, ctx: Context) {
   query = query.eq("store_id", requireStoreContext(ctx));
   return isAdminRole(ctx.profile.role) ? query : query.eq("owner_id", ctx.user.id);
+}
+
+function purchaseDependencies() {
+  return {
+    client: adminClient, requireStoreContext, hash: otpCheckHash, fetch,
+    getToken: () => Deno.env.get("WHATSAPP_ACCESS_TOKEN") || "",
+    getDispatchToken: () => Deno.env.get("REMINDER_DISPATCH_TOKEN") || "",
+    webhookConfigured: () => Boolean(Deno.env.get("WHATSAPP_APP_SECRET") && Deno.env.get("WHATSAPP_WEBHOOK_VERIFY_TOKEN")),
+    defer: (task: Promise<any>) => {
+      const runtime = (globalThis as any).EdgeRuntime;
+      if (runtime?.waitUntil) runtime.waitUntil(task);
+      else void task.catch(() => console.error("Purchase invoice dispatch remains queued."));
+    },
+  };
 }
 
 async function storeFeaturesFor(ctx: Context) {
@@ -1792,7 +1886,7 @@ async function routeApi(ctx: Context, request: Request, apiPath: string, params:
     parts[0] === "dashboard" ? "dashboard" :
     parts[0] === "reports" ? "reports" :
     ["datasets", "customers", "import"].includes(parts[0]) || (parts[0] === "admin" && parts[1] === "users" && parts[3] === "datasets") ? "customers" :
-    ["sales", "targets"].includes(parts[0]) || (parts[0] === "admin" && ["targets", "sales-performance"].includes(parts[1])) ? "sales" :
+    ["sales", "targets", "purchases"].includes(parts[0]) || (parts[0] === "admin" && ["targets", "sales-performance"].includes(parts[1])) ? "sales" :
     parts[0] === "attendance" && parts[1] === "manual" ? "manual_attendance" :
     ["attendance", "overtime"].includes(parts[0]) ? "attendance" :
     parts[0] === "callbacks" ? "callbacks" :
@@ -1806,6 +1900,33 @@ async function routeApi(ctx: Context, request: Request, apiPath: string, params:
       // a workspace store selected first.
       && !(parts[0] === "admin" && ["stores", "users", "designations"].includes(parts[1]))) requireStoreContext(ctx);
 
+  if (path === "otp-check/status" && method === "GET") {
+    requireAdmin(ctx);
+    if (!otpCheckConfigured()) return json(200, { ready: false });
+    const { data, error } = await adminClient.rpc("crm_otp_check_ready");
+    return json(200, { ready: !error && data === true });
+  }
+  if (path === "otp-check/send" && method === "POST") return await sendOtpCheck(ctx, body);
+  if (path === "otp-check/verify" && method === "POST") return await verifyOtpCheck(ctx, body);
+
+  if (path === "payment-receipt-test/status" && method === "GET") {
+    requireAdmin(ctx);
+    if (!otpCheckConfigured()) return json(200, { ready: false });
+    const { data, error } = await adminClient.rpc("crm_payment_receipt_test_ready");
+    return json(200, { ready: !error && data === true });
+  }
+  if (path === "payment-receipt-test/send" && method === "POST") {
+    const result = await sendPaymentReceiptTest(ctx, body, {
+      requireAdmin, requireStoreContext, client: adminClient, checkDb, hash: otpCheckHash,
+      getToken: () => Deno.env.get("WHATSAPP_ACCESS_TOKEN") || "", fetch,
+    });
+    return json(200, result);
+  }
+
+  if (parts[0] === "purchases") {
+    const result = await handlePurchases(ctx, request, parts, params, body, purchaseDependencies());
+    return json(result.status, result.body);
+  }
   if (parts[0] === "payroll") return await handlePayroll(ctx, method, parts, params, body);
 
   if (parts[0] === "payroll" && parts[1] === "employees" && parts.length === 2 && method === "GET") {
@@ -3628,6 +3749,13 @@ Deno.serve(async (request: Request) => {
     const routeSegments = pathSegments.slice(functionIndex >= 0 ? functionIndex + 1 : 0);
     const apiIndex = routeSegments.indexOf("api");
     const apiPath = (apiIndex >= 0 ? routeSegments.slice(apiIndex + 1) : routeSegments).join("/");
+    if (request.method === "POST" && apiPath.replace(/^\/+|\/+$/g, "") === "internal/purchase-invoice-dispatch") {
+      const dispatchToken = Deno.env.get("REMINDER_DISPATCH_TOKEN") || "";
+      if (!invoiceDispatchAuthorized(request, dispatchToken)) fail(401, "Internal dispatch authorization required.");
+      const dispatchBody = await request.json().catch(() => ({}));
+      if (dispatchBody?.mode === "health") return json(200, { configured: Boolean(Deno.env.get("WHATSAPP_ACCESS_TOKEN")), queueReady: true });
+      return json(200, await dispatchPurchaseInvoices(purchaseDependencies()));
+    }
     if (request.method === "POST" && apiPath.replace(/^\/+|\/+$/g, "") === "auth/legacy-login") {
       let body: any;
       try { body = await request.json(); } catch { fail(400, "The login request is not valid JSON."); }
@@ -3650,6 +3778,8 @@ Deno.serve(async (request: Request) => {
   } catch (error) {
     if (error instanceof ApiError) return json(error.status, error.payload || { detail: error.message });
     if (error instanceof TaskImageError) return json(error.status, { detail: error.message });
+    if (error instanceof PaymentReceiptError) return json(error.status, { detail: error.message, ...error.payload });
+    if (error instanceof PurchaseError) return json(error.status, { detail: error.message, errors: error.errors });
     const message = error instanceof Error ? error.message : "An unexpected server error occurred.";
     console.error("CRM API error:", message);
     return json(500, { detail: "An unexpected server error occurred." });

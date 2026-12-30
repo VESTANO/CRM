@@ -1,0 +1,24 @@
+.purchases-workspace fieldset { min-width: 0; }
+.purchase-item-labels,.purchase-item-row { display: grid; grid-template-columns: 2rem minmax(9rem,2fr) minmax(5rem,.65fr) minmax(6rem,1fr) minmax(7rem,1fr) auto; gap: .75rem; align-items: start; }
+.purchase-item-labels { margin-bottom: .65rem; color: var(--bs-secondary-color,#667085); font-size: .8rem; }
+.purchase-item-row { padding: .85rem 0; border-bottom: 1px solid var(--bs-border-color,#e4e9f1); }
+.purchase-item-number,.purchase-line-total { padding-top: .65rem; font-variant-numeric: tabular-nums; }
+.purchase-line-total { overflow-wrap: anywhere; font-weight: 600; }
+.purchase-mobile-label { display: none; }
+.purchase-totals { margin: 0; }
+.purchase-totals > div { display: flex; justify-content: space-between; gap: 1rem; padding: .65rem 0; border-bottom: 1px solid var(--bs-border-color,#e4e9f1); }
+.purchase-totals dt { font-weight: 500; }.purchase-totals dd { margin: 0; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+.purchase-preview-message { padding: 1.25rem; border: 1px solid rgba(39,133,88,.16); border-radius: .8rem; background: rgba(57,153,99,.06); white-space: pre-line; overflow-wrap: anywhere; line-height: 1.65; max-height: 50rem; overflow-y: auto; }
+.purchase-history-card { overflow-wrap: anywhere; }
+.purchase-history-amounts { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .75rem 1.25rem; margin: 1rem 0; }
+.purchase-history-amounts dt { font-size: .75rem; color: var(--bs-secondary-color,#667085); font-weight: 500; }.purchase-history-amounts dd { font-weight: 600; margin: .2rem 0 0; }
+.purchase-invoice-table th,.purchase-invoice-table td { white-space: normal; overflow-wrap: anywhere; }.purchase-invoice-table td:first-child { min-width: 2.5rem; }
+.purchase-delivery-id { overflow-wrap: anywhere; }
+@media (max-width: 991px) {
+  .purchase-item-labels { display: none; }.purchase-mobile-label { display: block; font-size: .8rem; }
+  .purchase-item-row { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 1rem 0; }
+  .purchase-item-number { grid-column: 1/-1; padding: 0; font-weight: 650; }.purchase-item-number::before { content: "Product "; }
+  .purchase-item-row > div:nth-child(2) { grid-column: 1/-1; }.purchase-line-total::before { content: "Total: "; font-weight: 400; }
+}
+@media (max-width: 575px) { .purchase-history-amounts { grid-template-columns: repeat(2,minmax(0,1fr)); }.purchase-preview-message { padding: 1rem; }.purchase-invoice-table { min-width: 36rem; } }
+@media print { .purchase-no-print,.sidebar,.mobile-header,header,nav { display: none !important; }.purchases-workspace .panel { border: 0; box-shadow: none; }.purchase-preview { display: none; } }

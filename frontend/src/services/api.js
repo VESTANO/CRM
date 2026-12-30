@@ -618,6 +618,27 @@ export const reportsApi = {
   }),
 };
 
+export const otpCheckApi = {
+  status: () => apiClient.get("/otp-check/status/"),
+  send: (phone) => apiClient.post("/otp-check/send/", { phone }),
+  verify: (challengeId, code) => apiClient.post("/otp-check/verify/", { challengeId, code }),
+};
+
+export const paymentReceiptTestApi = {
+  status: () => apiClient.get("/payment-receipt-test/status/"),
+  send: payload => apiClient.post("/payment-receipt-test/send/", payload, { timeout: 25000 }),
+};
+
+export const purchasesApi = {
+  status: () => apiClient.get("/purchases/status/"),
+  consent: phone => apiClient.post("/purchases/consent/", { phone }),
+  list: (params = {}) => apiClient.get("/purchases/", { params }),
+  get: id => apiClient.get(`/purchases/${id}/`),
+  lookup: requestId => apiClient.get(`/purchases/by-request/${requestId}/`),
+  create: payload => apiClient.post("/purchases/", payload, { timeout: 30000 }),
+  resend: (id, payload) => apiClient.post(`/purchases/${id}/resend/`, payload),
+};
+
 // Warm normal sidebar destinations after the first screen has painted. These
 // requests share the same cache as the pages, so the next navigation renders
 // from already-available data rather than showing another loading panel.

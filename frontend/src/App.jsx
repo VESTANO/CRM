@@ -26,6 +26,11 @@ const ImportExcel = lazy(() => import("./pages/ImportExcel.jsx"));
 const Notifications = lazy(() => import("./pages/Notifications.jsx"));
 const Reminders = lazy(() => import("./pages/Reminders.jsx"));
 const Reports = lazy(() => import("./pages/Reports.jsx"));
+const OtpCheck = lazy(() => import("./pages/OtpCheck.jsx"));
+const PaymentReceiptTest = lazy(() => import("./pages/PaymentReceiptTest.jsx"));
+const PurchaseForm = lazy(() => import("./pages/PurchaseForm.jsx"));
+const PurchaseHistory = lazy(() => import("./pages/PurchaseHistory.jsx"));
+const PurchaseDetail = lazy(() => import("./pages/PurchaseDetail.jsx"));
 const Payroll = lazy(() => import("./pages/Payroll.jsx"));
 const Attendance = lazy(() => import("./pages/Attendance.jsx"));
 const ManualAttendance = lazy(() => import("./pages/ManualAttendance.jsx"));
@@ -84,6 +89,11 @@ export default function App() {
             <Route path="reminders" element={<Reminders />} />
             <Route path="notifications" element={<Notifications />} />
             <Route path="reports" element={<Reports />} />
+            <Route path="otp-check" element={<AdminRoute><OtpCheck /></AdminRoute>} />
+            <Route path="payment-receipt-test" element={<AdminRoute><PaymentReceiptTest /></AdminRoute>} />
+            <Route path="purchases" element={<PurchaseHistory />} />
+            <Route path="purchases/new" element={<PurchaseForm />} />
+            <Route path="purchases/:id" element={<PurchaseDetail />} />
             <Route path="payroll" element={<Payroll />} />
             <Route path="payroll/:section" element={<Payroll />} />
             <Route path="attendance" element={<Attendance view="attendance" />} />

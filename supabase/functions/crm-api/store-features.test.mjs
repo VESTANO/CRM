@@ -28,7 +28,7 @@ test("disabled modules reject direct API URLs before their handlers run", async 
   for (const [path, expected] of [
     ["dashboard/", "dashboard"], ["reports/summary/", "reports"], ["datasets/", "customers"], ["customers/1/", "customers"], ["import/", "customers"],
     ["admin/users/u/datasets/", "customers"], ["sales/visits/", "sales"],
-    ["targets/", "sales"], ["admin/targets/", "sales"],
+    ["targets/", "sales"], ["admin/targets/", "sales"], ["purchases/", "sales"],
     ["attendance/", "attendance"], ["overtime/", "attendance"],
     ["callbacks/", "callbacks"], ["reminders/", "reminders"], ["push/", "reminders"],
     ["tasks/", "tasks"], ["task-notifications/", "tasks"], ["admin/tasks/", "tasks"],

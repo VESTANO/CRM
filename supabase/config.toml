@@ -7,6 +7,11 @@ additional_redirect_urls = ["https://vestano.online/", "https://vestano.online/l
 [functions.crm-api]
 verify_jwt = true
 
+# Dedicated CRM status receiver; Meta POSTs are verified using its HMAC signature.
+# This does not modify or subscribe any existing UVpro webhook.
+[functions.crm-whatsapp-webhook]
+verify_jwt = false
+
 [functions.reminder-dispatch]
 verify_jwt = true
 

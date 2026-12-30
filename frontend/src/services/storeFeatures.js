@@ -27,7 +27,7 @@ export const storeFeatureOptions = [
 export function featureForPath(path) {
   if (path === "/" || /^\/dashboard(\/|$)/.test(path)) return "dashboard";
   if (/^\/(datasets|customers|import)(\/|$)/.test(path)) return "customers";
-  if (/^\/sales(\/|$)/.test(path)) return "sales";
+  if (/^\/(sales|purchases)(\/|$)/.test(path)) return "sales";
   if (/^\/attendance\/manual(\/|$)/.test(path)) return "manual_attendance";
   if (/^\/(attendance|overtime)(\/|$)/.test(path)) return "attendance";
   if (/^\/callbacks(\/|$)/.test(path)) return "callbacks";

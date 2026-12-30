@@ -1,0 +1,8 @@
+.payment-receipt-test fieldset { min-width: 0; }
+.receipt-whatsapp-preview { padding: 1.25rem; border: 1px solid rgba(53, 116, 83, .15); border-radius: 1rem; background: rgba(69, 148, 100, .08); }
+.receipt-preview-sender { display: flex; align-items: center; gap: .7rem; margin-bottom: 1rem; }
+.receipt-preview-sender > i { color: #258458; font-size: 1.6rem; }
+.receipt-preview-sender small { display: block; color: var(--bs-secondary-color, #667085); font-size: .8rem; }
+.receipt-preview-bubble { padding: 1.2rem; border-radius: .25rem 1rem 1rem; background: var(--bs-body-bg, #fff); white-space: pre-line; line-height: 1.65; overflow-wrap: anywhere; box-shadow: 0 2px 10px rgba(26, 55, 41, .06); }
+.receipt-result, .receipt-message-id { overflow-wrap: anywhere; }
+@media (max-width: 575px) { .receipt-whatsapp-preview { padding: .85rem; } .receipt-preview-bubble { padding: 1rem; } }

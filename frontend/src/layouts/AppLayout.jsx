@@ -26,6 +26,7 @@ const navItems = [
     ],
   },
   { to: "/sales", label: "Sales", icon: "bi-briefcase" },
+  { to: "/purchases", label: "Purchases", icon: "bi-cart3" },
   { label: "Payroll", icon: "bi-cash-stack", payroll: true },
   {
     to: "/attendance",
@@ -59,6 +60,8 @@ const navItems = [
   { to: "/reminders", label: "Reminders", icon: "bi-alarm" },
   { to: "/notifications", label: "Notifications", icon: "bi-bell" },
   { to: "/reports", label: "Reports", icon: "bi-bar-chart-line" },
+  { to: "/otp-check", label: "OTP Check", icon: "bi-shield-check", adminOnly: true },
+  { to: "/payment-receipt-test", label: "Payment Receipt Test", icon: "bi-receipt", adminOnly: true },
 ];
 
 const payrollIconPaths = {
